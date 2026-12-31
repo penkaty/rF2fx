@@ -1,26 +1,27 @@
 # rF2fx
 
 `rF2fx` is a native DirectX 11 graphics framework for rFactor 2, focused on
-visual quality and performance:
+improving visual fidelity and performance:
 
-- **fxUpscale** — DLSS upscaling and DLAA.
-- **fxNumosphere** — volumetric sky, clouds, and fog.
-- **fxIllumination** — lighting and a physical camera.
-- **fxFoliage** — foliage rendering.
+- **fxUpscale** - DLSS, FSR, XeSS, FG, Nvidia Reflex and AMD Anti Lag support
+- **fxNumosphere** - fully dynamic volumetric sky, clouds, and fog with real night sky and vortex-filament fluid simulation
+- **fxIllumination** - modern physical based lighting and a physical camera replacing the ancient YEBIS system
+- **fxFoliage** - procedurally rendered 3D grass and other foliage effects
+
+This project aims to cater to the needs of competitive sim-racers by providing `e-sport` presets and offering full support for VR and triple-screen rendering.
 
 ## See it in action
 
 **[Visit the rF2fx showcase and comparisons](https://penkaty.github.io)** for
 screenshots, feature details, and visual comparisons.
 
-**[Support development on Patreon](https://www.patreon.com/penkaty)** for early
-development builds. `fxNumosphere` is included in `rF2fx`; free public stable
-releases are planned here later.
+**[Support development on Patreon](https://www.patreon.com/penkaty)** and unlock access to early alpha development builds. 
+After reaching a stable milestone, beta versions will be **free** and available here, with Patreon serving only as access to test builds.
 
 ## Report a bug
 
-For the most useful report, use rFactor 2's in-game **Report Bug** workflow.
-It prepares the report details and opens a GitHub issue; drag and drop both
+For the most useful report, use rF2fx in-game **Report Bug** functionality through ImGui.
+It prepares the report details and opens a pre-filled GitHub issue; drag and drop both
 `screenshot.png` and `report_bundle.zip` into the issue's attachment field
 before submitting. The bundle provides diagnostic context, and the screenshot
 helps show the problem as it appeared in-game.
