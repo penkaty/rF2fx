@@ -1,0 +1,59 @@
+name: Bug report
+description: Report a reproducible problem in rF2fx
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: input
+    id: build
+    attributes:
+      label: Build / Git Hash / Retail or ModDev
+      description: Include the rF2fx build or Git hash and whether rFactor 2 is Retail or ModDev.
+      placeholder: "Build / hash; Retail or ModDev"
+    validations:
+      required: true
+  - type: input
+    id: gpu_driver
+    attributes:
+      label: GPU, Driver, Resolution, MSAA, Post-Processing level
+      description: Include your GPU model, driver version, resolution, MSAA, and post-processing level.
+    validations:
+      required: true
+  - type: input
+    id: track_car
+    attributes:
+      label: Track & Car
+      description: Name the track and car involved.
+    validations:
+      required: true
+  - type: input
+    id: active_modules
+    attributes:
+      label: Active rF2fx Modules
+      description: List the active modules, if known.
+    validations:
+      required: false
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened & steps to reproduce
+      description: Describe what happened and provide steps to reproduce it.
+      placeholder: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: log_tail
+    attributes:
+      label: Key log tail / error lines, pre-filled by tool or pasted
+      description: Include relevant error lines or the end of the log, if available.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Attachments
+      description: Drag and drop screenshot.png and report_bundle.zip into this field before submitting.
+      placeholder: "Drag and drop screenshot.png and report_bundle.zip here."
+    validations:
+      required: false

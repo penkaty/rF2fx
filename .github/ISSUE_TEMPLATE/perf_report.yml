@@ -1,0 +1,55 @@
+name: Performance report
+description: Report an rF2fx performance problem
+title: "[Perf]: "
+labels:
+  - perf
+body:
+  - type: input
+    id: build
+    attributes:
+      label: Build / Git Hash / Retail or ModDev
+      description: Include the rF2fx build or Git hash and whether rFactor 2 is Retail or ModDev.
+    validations:
+      required: true
+  - type: input
+    id: gpu_driver
+    attributes:
+      label: GPU, Driver, Resolution, MSAA, Post-Processing level
+      description: Include your GPU model, driver version, resolution, MSAA, and post-processing level.
+    validations:
+      required: true
+  - type: input
+    id: track_car
+    attributes:
+      label: Track & Car
+      description: Name the track and car used for the test.
+    validations:
+      required: true
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Performance scenario
+      description: Describe the scene, conditions, and steps to reproduce the performance issue.
+    validations:
+      required: true
+  - type: textarea
+    id: measurements
+    attributes:
+      label: Expected and observed performance
+      description: Include FPS, frame time, or other measurements, and explain how they were collected.
+    validations:
+      required: true
+  - type: textarea
+    id: active_modules
+    attributes:
+      label: Active rF2fx Modules
+      description: List the active modules, if known.
+    validations:
+      required: false
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Attachments
+      description: Drag and drop screenshots and any relevant report bundle or log here.
+    validations:
+      required: false
