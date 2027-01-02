@@ -12,13 +12,13 @@ This project aims to cater to the needs of competitive sim-racers by providing `
 
 ## See it in action
 
-**[Visit the rF2fx showcase and comparisons](https://penkaty.github.io)** for
+**[Visit the rF2fx showcase and comparisons](https://penkaty.github.io/rf2fx/)** for
 screenshots, feature details, and visual comparisons.
 
-**[Support development on Patreon](https://www.patreon.com/penkaty)** and unlock access to early alpha development builds. 
+**[Support development on Patreon](https://www.patreon.com/cw/penkaty)** and unlock access to early alpha development builds. 
 After reaching a stable milestone, beta versions will be **free** and available here, with Patreon serving only as access to test builds.
 
-## Report a bug
+## Report a bug or request a feature
 
 For the most useful report, use rF2fx in-game **Report Bug** functionality through ImGui.
 It prepares the report details and opens a pre-filled GitHub issue; drag and drop both
@@ -34,3 +34,9 @@ bundle when available. Before uploading, check attachments for secrets,
 personal information, or unrelated material.
 
 For performance problems, choose the **Performance report** issue form.
+
+### Feature requests
+
+Have an idea for a visual improvement, module setting, or workflow feature?
+[Open a feature request](https://github.com/penkaty/rF2fx/issues/new?template=feature_request.yml)
+and select the target module along with your goal and proposed feature.

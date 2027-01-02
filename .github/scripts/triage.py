@@ -35,6 +35,10 @@ MODULE_LABELS = {
     "fxupscale": "fxUpscale",
     "fxfoliage": "fxFoliage",
 }
+TARGET_MODULE_LABELS = {
+    **MODULE_LABELS,
+    "ui / overlay": "ui-overlay",
+}
 FIELD_HEADINGS = {
     "build": "Build / Git Hash / Retail or ModDev",
     "gpu_driver": "GPU, Driver, Resolution, MSAA, Post-Processing level",
@@ -43,6 +47,9 @@ FIELD_HEADINGS = {
     "summary": "What happened & steps to reproduce",
     "log_tail": "Key log tail / error lines, pre-filled by tool or pasted",
     "attachments": "Attachments",
+    "target_module": "Target module",
+    "problem_or_goal": "Problem or goal",
+    "proposed_feature": "Proposed feature",
 }
 MAX_IMAGE_BYTES = 4 * 1024 * 1024
 ATTACHMENT_HOSTS = {
@@ -81,17 +88,50 @@ def attachment_evidence(body, sections):
     return has_image, has_zip_or_log
 
 
+def issue_label_names(issue):
+    names = set()
+    for item in issue.get("labels") or []:
+        if isinstance(item, dict):
+            name = item.get("name", "")
+        elif isinstance(item, str):
+            name = item
+        else:
+            name = ""
+        if name:
+            names.add(name.casefold())
+    return names
+
+
 def deterministic_labels(issue):
     title = issue.get("title", "")
     body = issue.get("body") or ""
     sections = parse_sections(body)
+    existing_labels = issue_label_names(issue)
     labels = {"inbox"}
-    bug_report = (
-        title.casefold().startswith("[bug]")
-        or field_value(sections, "summary") != ""
-        or "what happened & steps to reproduce" in sections
+    feature_request = (
+        title.casefold().startswith("[feature]")
+        or "target module" in sections
+        or "proposed feature" in sections
+        or "feature" in existing_labels
     )
-    perf_report = title.casefold().startswith("[perf]")
+    bug_report = title.casefold().startswith("[bug]") or (
+        not feature_request
+        and (
+            field_value(sections, "summary") != ""
+            or "what happened & steps to reproduce" in sections
+        )
+    )
+    perf_report = (
+        title.casefold().startswith("[perf]")
+        or "performance scenario" in sections
+        or "perf" in existing_labels
+    )
+    if feature_request:
+        labels.add("feature")
+        target_module = field_value(sections, "target_module").casefold()
+        mapped_target = TARGET_MODULE_LABELS.get(target_module)
+        if mapped_target:
+            labels.add(mapped_target)
     if bug_report:
         labels.add("bug")
     if perf_report:
@@ -101,25 +141,32 @@ def deterministic_labels(issue):
         labels.add("in-game-report")
 
     image_present, zip_or_log_present = attachment_evidence(body, sections)
-    if bug_report and not image_present and not zip_or_log_present:
+    if bug_report and not feature_request and not image_present and not zip_or_log_present:
         labels.add("needs-info")
 
     lowered = f"{title}\n{body}".casefold()
-    error_markers = [
-        marker
-        for marker in ("DXGI_ERROR_", "HRESULT", "fxc", "shader", "device removed")
-        if marker.casefold() in lowered
-    ]
-    if error_markers:
-        labels.add("bug")
+    error_markers = []
+    if not feature_request:
+        error_markers = [
+            marker
+            for marker in ("DXGI_ERROR_", "HRESULT", "fxc", "shader", "device removed")
+            if marker.casefold() in lowered
+        ]
+        if error_markers:
+            labels.add("bug")
 
     detected_modules = []
     for mention, label in MODULE_LABELS.items():
         if re.search(rf"(?<![\w]){re.escape(mention)}(?![\w])", lowered):
             labels.add(label)
             detected_modules.append(label)
+    if feature_request:
+        target_label = TARGET_MODULE_LABELS.get(field_value(sections, "target_module").casefold())
+        if target_label and target_label not in detected_modules:
+            detected_modules.append(target_label)
     return labels, {
         "bug_report": bug_report,
+        "feature_request": feature_request,
         "sections": sections,
         "error_markers": error_markers,
         "modules": detected_modules,
@@ -158,127 +205,6 @@ def add_labels(repository, issue_number, labels, token):
             payload={"labels": labels},
         )
         print(f"Layer 1 labels applied: {', '.join(labels)}")
-
-
-def graphql_request(query, variables, token):
-    request = urllib.request.Request(
-        "https://api.github.com/graphql",
-        data=json.dumps({"query": query, "variables": variables}).encode("utf-8"),
-        headers={
-            "Accept": "application/vnd.github+json",
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        result = json.loads(response.read())
-    if result.get("errors"):
-        raise RuntimeError("GitHub Project API returned a GraphQL error.")
-    return result["data"]
-
-
-def add_to_project(issue, project_number, token, repository):
-    if not project_number or not token:
-        print("Project board skipped: set GITHUB_PROJECT_NUMBER and PROJECT_PAT to enable it.")
-        return
-
-    owner = repository.split("/", 1)[0]
-    query = """
-    query($owner: String!, $number: Int!) {
-      repositoryOwner(login: $owner) {
-        ... on User {
-          projectV2(number: $number) {
-            id
-            fields(first: 100) {
-              nodes {
-                ... on ProjectV2SingleSelectField {
-                  id
-                  name
-                  options { id name }
-                }
-              }
-            }
-          }
-        }
-        ... on Organization {
-          projectV2(number: $number) {
-            id
-            fields(first: 100) {
-              nodes {
-                ... on ProjectV2SingleSelectField {
-                  id
-                  name
-                  options { id name }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-    """
-    data = graphql_request(
-        query,
-        {"owner": owner, "number": int(project_number)},
-        token,
-    )
-    project = data["repositoryOwner"]["projectV2"]
-    if not project:
-        raise RuntimeError("The configured GitHub Project was not found.")
-    status_field = next(
-        (
-            field
-            for field in project["fields"]["nodes"]
-            if field and field.get("name", "").casefold() == "status"
-        ),
-        None,
-    )
-    inbox_option = next(
-        (
-            option
-            for option in (status_field or {}).get("options", [])
-            if option["name"].casefold() == "inbox"
-        ),
-        None,
-    )
-    if not status_field or not inbox_option:
-        raise RuntimeError("The project needs a Status field with an Inbox option.")
-
-    added = graphql_request(
-        """
-        mutation($projectId: ID!, $contentId: ID!) {
-          addProjectV2Item(input: {projectId: $projectId, contentId: $contentId}) {
-            item { id }
-          }
-        }
-        """,
-        {"projectId": project["id"], "contentId": issue["node_id"]},
-        token,
-    )
-    item_id = added["addProjectV2Item"]["item"]["id"]
-    graphql_request(
-        """
-        mutation($projectId: ID!, $itemId: ID!, $fieldId: ID!, $optionId: String!) {
-          updateProjectV2ItemFieldValue(input: {
-            projectId: $projectId
-            itemId: $itemId
-            fieldId: $fieldId
-            value: {singleSelectOptionId: $optionId}
-          }) {
-            projectV2Item { id }
-          }
-        }
-        """,
-        {
-            "projectId": project["id"],
-            "itemId": item_id,
-            "fieldId": status_field["id"],
-            "optionId": inbox_option["id"],
-        },
-        token,
-    )
-    print("Issue added to the project board's Inbox.")
 
 
 def valid_attachment_url(url):
@@ -372,7 +298,9 @@ def gemini_response(issue, repository, github_token, api_key, model):
         "Return only a JSON object with keys labels (array of allowed label strings), "
         "visual_observation (short string), suspected_module (one module name or "
         "'unknown'), possible_duplicate_number (integer or null), and missing_info "
-        "(array of short strings). Do not invent evidence. Choose labels only from: "
+        "(array of short strings). Do not invent evidence. When an issue is a "
+        "feature request (feature), do not apply needs-info for missing "
+        "screenshots, logs, or bundles and do not apply bug. Choose labels only from: "
         + ", ".join(sorted(ALLOWED_LABELS))
         + ". For a duplicate, use a number only if a recent issue is a plausible "
         "match; otherwise use null. Keep observations and missing-info items concise.\n\n"
@@ -531,16 +459,6 @@ def main():
         f"zip_or_log={signals['zip_or_log_present']}"
     )
     add_labels(repository, issue["number"], labels, github_token)
-
-    try:
-        add_to_project(
-            issue,
-            os.environ.get("GITHUB_PROJECT_NUMBER", ""),
-            os.environ.get("PROJECT_PAT", ""),
-            repository,
-        )
-    except (KeyError, TypeError, ValueError, RuntimeError, urllib.error.URLError) as error:
-        print(f"Project board update skipped: {error}", file=sys.stderr)
 
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:

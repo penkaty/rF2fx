@@ -1,0 +1,41 @@
+name: Feature request
+description: Suggest a feature, visual improvement, or setting for rF2fx
+title: "[Feature]: "
+labels:
+  - feature
+body:
+  - type: dropdown
+    id: target_module
+    attributes:
+      label: Target module
+      description: Select the rF2fx module this request applies to.
+      options:
+        - fxNumosphere
+        - fxIllumination
+        - fxUpscale
+        - fxFoliage
+        - UI / Overlay
+        - General / Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem_or_goal
+    attributes:
+      label: Problem or goal
+      description: Describe the visual issue, workflow friction, or goal behind this request.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_feature
+    attributes:
+      label: Proposed feature
+      description: Describe the feature, visual improvement, or setting you would like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: perf_or_vr_notes
+    attributes:
+      label: Performance, VR, or triple-screen notes
+      description: Optional notes on frame-time expectations, VR behavior, or triple-screen rendering.
+    validations:
+      required: false
